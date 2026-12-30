@@ -11,6 +11,7 @@ namespace EightQueens
         {
             DoubleBuffered = true;
             ResizeRedraw = true;
+            BackColor = Color.FromArgb(30, 30, 30);
             Cursor = Cursors.Default;
         }
 
@@ -127,7 +128,7 @@ namespace EightQueens
                 e.Graphics.DrawLine(gridPen, layout.Left, layout.Top + offset, layout.Left + boardSide, layout.Top + offset);
             }
 
-            var coordinateColor = Color.FromArgb(50, 40, 30);
+            var coordinateColor = Color.FromArgb(224, 224, 224);
             var textFlags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
             for (var index = 0; index < BoardSize; index++)
             {
