@@ -2,8 +2,9 @@ namespace EightQueens
 {
     public sealed class ChessBoardControl : UserControl
     {
-        private const int BoardSize = 8;
-        private readonly bool[,] _queens = new bool[BoardSize, BoardSize];
+        private const int BoardSize = EightQueensGame.BoardSize;
+        private EightQueensGame? _game;
+        private bool _showThreatenedSquares;
         private int _hoveredRow = -1;
         private int _hoveredColumn = -1;
 
@@ -15,19 +16,13 @@ namespace EightQueens
             Cursor = Cursors.Default;
         }
 
-        public void SetQueen(int row, int column, bool visible)
+        public event Action<int, int>? SquareClicked;
+
+        public void SetGameState(EightQueensGame game, bool showThreatenedSquares)
         {
-            if ((uint)row >= BoardSize)
-            {
-                throw new ArgumentOutOfRangeException(nameof(row));
-            }
-
-            if ((uint)column >= BoardSize)
-            {
-                throw new ArgumentOutOfRangeException(nameof(column));
-            }
-
-            _queens[row, column] = visible;
+            ArgumentNullException.ThrowIfNull(game);
+            _game = game;
+            _showThreatenedSquares = showThreatenedSquares;
             Invalidate();
         }
 
@@ -65,6 +60,16 @@ namespace EightQueens
             Cursor = Cursors.Default;
         }
 
+        protected override void OnMouseClick(MouseEventArgs e)
+        {
+            base.OnMouseClick(e);
+
+            if (e.Button == MouseButtons.Left && TryGetSquare(e.Location, out var row, out var column))
+            {
+                SquareClicked?.Invoke(row, column);
+            }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -79,10 +84,12 @@ namespace EightQueens
             var boardSide = squareSize * BoardSize;
             var lightSquare = Color.FromArgb(240, 217, 181);
             var darkSquare = Color.FromArgb(181, 136, 99);
+            var game = _game;
             using var queenFont = new Font("Segoe UI Symbol", Math.Max(1, squareSize * 0.65F), FontStyle.Regular, GraphicsUnit.Pixel);
             using var coordinateFont = new Font("Segoe UI", layout.FontSize, FontStyle.Regular, GraphicsUnit.Pixel);
             var hoverBorderWidth = Math.Min(3F * DeviceDpi / 96F, squareSize);
             using var hoverPen = new Pen(Color.FromArgb(25, 30, 40), hoverBorderWidth);
+            using var threatBrush = new SolidBrush(Color.FromArgb(85, 65, 135, 220));
 
             for (var row = 0; row < BoardSize; row++)
             {
@@ -96,14 +103,22 @@ namespace EightQueens
                     using var brush = new SolidBrush((row + column) % 2 == 0 ? lightSquare : darkSquare);
                     e.Graphics.FillRectangle(brush, square);
 
-                    if (_queens[row, column])
+                    if (_showThreatenedSquares && game?.IsThreatened(row, column) == true)
                     {
+                        e.Graphics.FillRectangle(threatBrush, square);
+                    }
+
+                    if (game?.IsQueenAt(row, column) == true)
+                    {
+                        var queenColor = game.IsConflictingQueen(row, column)
+                            ? Color.FromArgb(255, 35, 35)
+                            : Color.FromArgb(20, 20, 20);
                         TextRenderer.DrawText(
                             e.Graphics,
                             "♛",
                             queenFont,
                             square,
-                            Color.FromArgb(50, 40, 30),
+                            queenColor,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                     }
 

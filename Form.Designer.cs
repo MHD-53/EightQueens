@@ -6,6 +6,10 @@
         ///  Required designer variable.
         /// </summary>
         private System.ComponentModel.IContainer components = null;
+        private Label queensLabel = null!;
+        private CheckBox showThreatenedCheckBox = null!;
+        private Button resetButton = null!;
+        private ChessBoardControl chessBoard = null!;
 
         /// <summary>
         ///  Clean up any resources being used.
@@ -31,10 +35,10 @@
             components = new System.ComponentModel.Container();
             var layout = new TableLayoutPanel();
             var toolbar = new FlowLayoutPanel();
-            var queensLabel = new Label();
-            var showThreatenedCheckBox = new CheckBox();
-            var resetButton = new Button();
-            var chessBoard = new ChessBoardControl();
+            queensLabel = new Label();
+            showThreatenedCheckBox = new CheckBox();
+            resetButton = new Button();
+            chessBoard = new ChessBoardControl();
             var darkBackground = Color.FromArgb(30, 30, 30);
             var lightText = Color.FromArgb(224, 224, 224);
 

@@ -6,10 +6,47 @@ namespace EightQueens
     {
         private const int DwmwaUseImmersiveDarkMode = 20;
         private const int DwmwaUseImmersiveDarkModeBefore20H1 = 19;
+        private readonly EightQueensGame _game = new();
 
         public Form()
         {
             InitializeComponent();
+            chessBoard.SquareClicked += HandleSquareClicked;
+            resetButton.Click += (_, _) => ResetGame();
+            showThreatenedCheckBox.CheckedChanged += (_, _) => UpdateBoard();
+            UpdateBoard();
+        }
+
+        private void HandleSquareClicked(int row, int column)
+        {
+            if (!_game.ToggleQueen(row, column))
+            {
+                return;
+            }
+
+            UpdateBoard();
+
+            if (_game.IsWinningPosition)
+            {
+                MessageBox.Show(
+                    this,
+                    "Congratulations! You placed all 8 queens without conflicts.",
+                    "Eight Queens",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+            }
+        }
+
+        private void ResetGame()
+        {
+            _game.Reset();
+            UpdateBoard();
+        }
+
+        private void UpdateBoard()
+        {
+            queensLabel.Text = $"Queens: {_game.QueenCount} / {EightQueensGame.BoardSize}";
+            chessBoard.SetGameState(_game, showThreatenedCheckBox.Checked);
         }
 
         protected override void OnHandleCreated(EventArgs e)
