@@ -32,21 +32,19 @@ namespace EightQueens
 
         public bool TryGetSquare(Point location, out int row, out int column)
         {
-            var squareSize = Math.Min(ClientSize.Width, ClientSize.Height) / BoardSize;
-            var boardSide = squareSize * BoardSize;
-            var left = (ClientSize.Width - boardSide) / 2;
-            var top = (ClientSize.Height - boardSide) / 2;
+            var layout = GetBoardLayout();
+            var boardSide = layout.SquareSize * BoardSize;
 
             row = -1;
             column = -1;
-            if (squareSize == 0 || location.X < left || location.X >= left + boardSide
-                || location.Y < top || location.Y >= top + boardSide)
+            if (layout.SquareSize == 0 || location.X < layout.Left || location.X >= layout.Left + boardSide
+                || location.Y < layout.Top || location.Y >= layout.Top + boardSide)
             {
                 return false;
             }
 
-            column = (location.X - left) / squareSize;
-            row = (location.Y - top) / squareSize;
+            column = (location.X - layout.Left) / layout.SquareSize;
+            row = (location.Y - layout.Top) / layout.SquareSize;
             return true;
         }
 
@@ -70,18 +68,18 @@ namespace EightQueens
         {
             base.OnPaint(e);
 
-            var squareSize = Math.Min(ClientSize.Width, ClientSize.Height) / BoardSize;
-            if (squareSize == 0)
+            var layout = GetBoardLayout();
+            if (layout.SquareSize == 0)
             {
                 return;
             }
 
+            var squareSize = layout.SquareSize;
             var boardSide = squareSize * BoardSize;
-            var left = (ClientSize.Width - boardSide) / 2;
-            var top = (ClientSize.Height - boardSide) / 2;
             var lightSquare = Color.FromArgb(240, 217, 181);
             var darkSquare = Color.FromArgb(181, 136, 99);
             using var queenFont = new Font("Segoe UI Symbol", Math.Max(1, squareSize * 0.65F), FontStyle.Regular, GraphicsUnit.Pixel);
+            using var coordinateFont = new Font("Segoe UI", layout.FontSize, FontStyle.Regular, GraphicsUnit.Pixel);
             var hoverBorderWidth = Math.Min(3F * DeviceDpi / 96F, squareSize);
             using var hoverPen = new Pen(Color.FromArgb(25, 30, 40), hoverBorderWidth);
 
@@ -90,8 +88,8 @@ namespace EightQueens
                 for (var column = 0; column < BoardSize; column++)
                 {
                     var square = new Rectangle(
-                        left + column * squareSize,
-                        top + row * squareSize,
+                        layout.Left + column * squareSize,
+                        layout.Top + row * squareSize,
                         squareSize,
                         squareSize);
                     using var brush = new SolidBrush((row + column) % 2 == 0 ? lightSquare : darkSquare);
@@ -125,8 +123,27 @@ namespace EightQueens
             for (var index = 0; index <= BoardSize; index++)
             {
                 var offset = index * squareSize;
-                e.Graphics.DrawLine(gridPen, left + offset, top, left + offset, top + boardSide);
-                e.Graphics.DrawLine(gridPen, left, top + offset, left + boardSide, top + offset);
+                e.Graphics.DrawLine(gridPen, layout.Left + offset, layout.Top, layout.Left + offset, layout.Top + boardSide);
+                e.Graphics.DrawLine(gridPen, layout.Left, layout.Top + offset, layout.Left + boardSide, layout.Top + offset);
+            }
+
+            var coordinateColor = Color.FromArgb(50, 40, 30);
+            var textFlags = TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding;
+            for (var index = 0; index < BoardSize; index++)
+            {
+                var rowBounds = new Rectangle(
+                    layout.Left - layout.RankMargin,
+                    layout.Top + index * squareSize,
+                    layout.RankMargin,
+                    squareSize);
+                TextRenderer.DrawText(e.Graphics, (BoardSize - index).ToString(), coordinateFont, rowBounds, coordinateColor, textFlags);
+
+                var fileBounds = new Rectangle(
+                    layout.Left + index * squareSize,
+                    layout.Top + boardSide,
+                    squareSize,
+                    layout.FileMargin);
+                TextRenderer.DrawText(e.Graphics, ((char)('a' + index)).ToString(), coordinateFont, fileBounds, coordinateColor, textFlags);
             }
         }
 
@@ -147,19 +164,58 @@ namespace EightQueens
         {
             if ((uint)row < BoardSize && (uint)column < BoardSize)
             {
-                var squareSize = Math.Min(ClientSize.Width, ClientSize.Height) / BoardSize;
-                if (squareSize > 0)
+                var layout = GetBoardLayout();
+                if (layout.SquareSize > 0)
                 {
-                    var boardSide = squareSize * BoardSize;
-                    var left = (ClientSize.Width - boardSide) / 2;
-                    var top = (ClientSize.Height - boardSide) / 2;
                     Invalidate(new Rectangle(
-                        left + column * squareSize,
-                        top + row * squareSize,
-                        squareSize,
-                        squareSize));
+                        layout.Left + column * layout.SquareSize,
+                        layout.Top + row * layout.SquareSize,
+                        layout.SquareSize,
+                        layout.SquareSize));
                 }
             }
+        }
+
+        private (int SquareSize, int Left, int Top, int RankMargin, int FileMargin, float FontSize) GetBoardLayout()
+        {
+            var low = 0;
+            var high = Math.Min(ClientSize.Width, ClientSize.Height) / BoardSize;
+            var squareSize = 0;
+
+            while (low <= high)
+            {
+                var candidate = low + (high - low) / 2;
+                var (margin, _) = GetCoordinateMetrics(candidate);
+                var sideWithMargin = candidate * BoardSize + margin;
+                if (sideWithMargin <= ClientSize.Width && sideWithMargin <= ClientSize.Height)
+                {
+                    squareSize = candidate;
+                    low = candidate + 1;
+                }
+                else
+                {
+                    high = candidate - 1;
+                }
+            }
+
+            var (coordinateMargin, fontSize) = GetCoordinateMetrics(squareSize);
+            var boardSide = squareSize * BoardSize;
+            var left = (ClientSize.Width - boardSide - coordinateMargin) / 2 + coordinateMargin;
+            var top = (ClientSize.Height - boardSide - coordinateMargin) / 2;
+            return (squareSize, left, top, coordinateMargin, coordinateMargin, fontSize);
+        }
+
+        private static (int Margin, float FontSize) GetCoordinateMetrics(int squareSize)
+        {
+            if (squareSize == 0)
+            {
+                return (0, 0);
+            }
+
+            var fontSize = Math.Max(1F, squareSize * 0.16F);
+            var gap = Math.Max(1, (int)Math.Ceiling(squareSize * 0.08F));
+            var margin = (int)Math.Ceiling(fontSize * 1.5F) + gap;
+            return (margin, fontSize);
         }
     }
 }
