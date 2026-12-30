@@ -8,4 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Remove="EightQueens.Tests/**/*.cs" />
+    <None Include="EightQueens.Tests\EightQueens.Tests.csproj" />
+  </ItemGroup>
+
 </Project>
