@@ -61,7 +61,6 @@
 
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(860, 820);
-            MinimumSize = new Size(700, 700);
             Text = "Eight Queens";
             BackColor = darkBackground;
             ForeColor = lightText;
@@ -128,20 +127,18 @@
             chessBoard.Dock = DockStyle.Fill;
             explanationPanel.AutoSize = false;
             explanationPanel.Dock = DockStyle.Top;
-            explanationPanel.Height = Font.Height * 2 + 12 + 60;
             explanationPanel.ColumnCount = 1;
             explanationPanel.RowCount = 2;
             explanationPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             explanationPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, Font.Height * 2 + 12));
-            explanationPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             explanationPanel.Padding = Padding.Empty;
             explanationPanel.BackColor = darkBackground;
             explanationPanel.Visible = false;
 
-            explanationToolbar.AutoSize = true;
-            explanationToolbar.Dock = DockStyle.Top;
+            explanationToolbar.AutoSize = false;
+            explanationToolbar.Dock = DockStyle.Fill;
             explanationToolbar.FlowDirection = FlowDirection.LeftToRight;
-            explanationToolbar.WrapContents = true;
+            explanationToolbar.WrapContents = false;
             explanationToolbar.Margin = Padding.Empty;
             explanationToolbar.Padding = new Padding(0, 0, 0, 4);
             explanationToolbar.BackColor = darkBackground;
@@ -214,6 +211,16 @@
             explanationTextLabel.AutoSize = false;
             explanationTextLabel.TextAlign = ContentAlignment.MiddleLeft;
             explanationTextLabel.Margin = Padding.Empty;
+            // Fixed footer height: two lines of text plus one row of controls.
+            var controlsSize = explanationToolbar.GetPreferredSize(Size.Empty);
+            explanationPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, controlsSize.Height));
+            explanationPanel.Height = Font.Height * 2 + 12 + controlsSize.Height;
+            explanationPanel.Margin = Padding.Empty;
+
+            // Keep the window wide enough for the controls to fit on one row.
+            var neededWidth = SizeFromClientSize(new Size(controlsSize.Width + layout.Padding.Horizontal, 0)).Width;
+            MinimumSize = new Size(Math.Max(700, neededWidth), 700);
+
             explanationPanel.Controls.Add(explanationTextLabel, 0, 0);
             explanationPanel.Controls.Add(explanationToolbar, 0, 1);
 

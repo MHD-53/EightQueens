@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+﻿using System.Runtime.InteropServices;
 
 namespace EightQueens
 {
@@ -21,7 +21,6 @@ namespace EightQueens
                 Interval = GetExplanationInterval()
             };
             _explanationTimer.Tick += (_, _) => AdvanceExplanation();
-            explanationPanel.SizeChanged += (_, _) => UpdateExplanationPanelHeight();
             chessBoard.SquareClicked += HandleSquareClicked;
             resetButton.Click += (_, _) => ResetGame();
             showThreatenedCheckBox.CheckedChanged += (_, _) => UpdateBoard();
@@ -30,7 +29,6 @@ namespace EightQueens
             playPauseButton.Click += (_, _) => ToggleExplanationPlayback();
             exitExplanationButton.Click += (_, _) => ExitExplanationMode();
             speedTrackBar.ValueChanged += (_, _) => _explanationTimer.Interval = GetExplanationInterval();
-            UpdateExplanationPanelHeight();
             UpdateBoard();
         }
 
@@ -170,29 +168,6 @@ namespace EightQueens
         private int GetExplanationInterval()
         {
             return 2100 - speedTrackBar.Value;
-        }
-
-        private void UpdateExplanationPanelHeight()
-        {
-            var controlsRow = explanationPanel.GetControlFromPosition(0, 1);
-            if (controlsRow is null)
-            {
-                return;
-            }
-
-            var availableWidth = Math.Max(1, explanationPanel.ClientSize.Width
-                - explanationPanel.Padding.Horizontal
-                - controlsRow.Margin.Horizontal);
-            var controlsHeight = controlsRow.GetPreferredSize(new Size(availableWidth, 0)).Height;
-            var textHeight = (int)explanationPanel.RowStyles[0].Height;
-            var panelHeight = textHeight + controlsHeight
-                + explanationPanel.Padding.Vertical
-                + controlsRow.Margin.Vertical;
-
-            if (explanationPanel.Height != panelHeight)
-            {
-                explanationPanel.Height = panelHeight;
-            }
         }
 
         private static IEnumerable<EightQueensSolverStep> TakeThroughFirstSolution(
