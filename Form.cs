@@ -23,6 +23,7 @@ namespace EightQueens
         public Form()
         {
             InitializeComponent();
+            Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             _explanationTimer = new System.Windows.Forms.Timer(components)
             {
                 Interval = GetExplanationInterval()
