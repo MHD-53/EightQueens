@@ -12,6 +12,7 @@
         private ChessBoardControl chessBoard = null!;
         private Button explainSolutionButton = null!;
         private Button nextStepButton = null!;
+        private Button nextSolutionButton = null!;
         private Button playPauseButton = null!;
         private TrackBar speedTrackBar = null!;
         private Button exitExplanationButton = null!;
@@ -50,6 +51,7 @@
             chessBoard = new ChessBoardControl();
             explainSolutionButton = new Button();
             nextStepButton = new Button();
+            nextSolutionButton = new Button();
             playPauseButton = new Button();
             speedTrackBar = new TrackBar();
             exitExplanationButton = new Button();
@@ -153,6 +155,17 @@
             nextStepButton.UseVisualStyleBackColor = false;
             nextStepButton.Margin = new Padding(0, 0, 8, 0);
 
+            nextSolutionButton.AutoSize = false;
+            nextSolutionButton.Size = new Size(120, 32);
+            nextSolutionButton.Text = "Next Solution";
+            nextSolutionButton.FlatStyle = FlatStyle.Flat;
+            nextSolutionButton.BackColor = Color.FromArgb(45, 45, 45);
+            nextSolutionButton.ForeColor = lightText;
+            nextSolutionButton.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
+            nextSolutionButton.UseVisualStyleBackColor = false;
+            nextSolutionButton.Margin = new Padding(0, 0, 8, 0);
+            nextSolutionButton.Enabled = false;
+
             playPauseButton.AutoSize = false;
             playPauseButton.Size = new Size(100, 32);
             playPauseButton.Text = "Play";
@@ -199,6 +212,7 @@
             exitExplanationButton.Margin = Padding.Empty;
 
             explanationToolbar.Controls.Add(nextStepButton);
+            explanationToolbar.Controls.Add(nextSolutionButton);
             explanationToolbar.Controls.Add(playPauseButton);
             explanationToolbar.Controls.Add(stepProgressLabel);
             explanationToolbar.Controls.Add(speedLabel);
