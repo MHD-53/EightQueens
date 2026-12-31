@@ -90,7 +90,7 @@
             queensLabel.ForeColor = lightText;
 
             showThreatenedCheckBox.AutoSize = true;
-            showThreatenedCheckBox.Checked = true;
+            showThreatenedCheckBox.Checked = false;
             showThreatenedCheckBox.Text = "Show threatened squares";
             showThreatenedCheckBox.Margin = new Padding(0, 10, 24, 0);
             showThreatenedCheckBox.BackColor = darkBackground;
