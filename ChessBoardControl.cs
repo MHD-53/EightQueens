@@ -6,6 +6,7 @@ namespace EightQueens
         private EightQueensGame? _game;
         private bool _showThreatenedSquares;
         private readonly bool[,] _explanationQueens = new bool[BoardSize, BoardSize];
+        private readonly bool[,] _explanationAttackers = new bool[BoardSize, BoardSize];
         private bool _explanationMode;
         private EightQueensSolverStep? _explanationStep;
         private int _hoveredRow = -1;
@@ -26,22 +27,35 @@ namespace EightQueens
             ArgumentNullException.ThrowIfNull(game);
             _explanationMode = false;
             _explanationStep = null;
+            Array.Clear(_explanationAttackers, 0, _explanationAttackers.Length);
             _game = game;
             _showThreatenedSquares = showThreatenedSquares;
             Invalidate();
         }
 
-        public void SetExplanationState(IEnumerable<QueenPosition> queens, EightQueensSolverStep? step)
+        public void SetExplanationState(
+            IEnumerable<QueenPosition> queens,
+            EightQueensSolverStep? step,
+            IEnumerable<QueenPosition>? attackers = null)
         {
             ArgumentNullException.ThrowIfNull(queens);
             _explanationMode = true;
             _game = null;
             _explanationStep = step;
             Array.Clear(_explanationQueens, 0, _explanationQueens.Length);
+            Array.Clear(_explanationAttackers, 0, _explanationAttackers.Length);
 
             foreach (var queen in queens)
             {
                 _explanationQueens[EightQueensGame.BoardSize - queen.Rank, queen.File - 'a'] = true;
+            }
+
+            if (attackers is not null)
+            {
+                foreach (var attacker in attackers)
+                {
+                    _explanationAttackers[EightQueensGame.BoardSize - attacker.Rank, attacker.File - 'a'] = true;
+                }
             }
 
             Invalidate();
@@ -52,6 +66,7 @@ namespace EightQueens
             _explanationMode = false;
             _explanationStep = null;
             Array.Clear(_explanationQueens, 0, _explanationQueens.Length);
+            Array.Clear(_explanationAttackers, 0, _explanationAttackers.Length);
             Invalidate();
         }
 
@@ -175,9 +190,7 @@ namespace EightQueens
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
                     }
 
-                    if (_explanationMode && explanationStep?.CausedBy is QueenPosition causedBy
-                        && EightQueensGame.BoardSize - causedBy.Rank == row
-                        && causedBy.File - 'a' == column)
+                    if (_explanationMode && _explanationAttackers[row, column])
                     {
                         using var causePen = new Pen(Color.FromArgb(185, 65, 210), Math.Max(2F, hoverBorderWidth));
                         var inset = causePen.Width / 2F;

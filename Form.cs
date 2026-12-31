@@ -108,8 +108,11 @@ namespace EightQueens
 
             queensLabel.Text = $"Queens: {_explanationQueens.Count} / {EightQueensGame.BoardSize}";
             stepProgressLabel.Text = $"Step {_currentExplanationStep + 1} of {_explanationSteps.Count}";
-            explanationTextLabel.Text = ExplainStep(step);
-            chessBoard.SetExplanationState(_explanationQueens.Select(AsQueenPosition), step);
+            var attackers = step.Type == EightQueensSolverStepType.Reject
+                ? FindAttackers(step)
+                : new List<(QueenPosition Queen, QueenRejectionReason Reason)>();
+            explanationTextLabel.Text = ExplainStep(step, attackers);
+            chessBoard.SetExplanationState(_explanationQueens.Select(AsQueenPosition), step, attackers.Select(attacker => attacker.Queen));
 
             if (_currentExplanationStep + 1 == _explanationSteps.Count)
             {
@@ -188,7 +191,9 @@ namespace EightQueens
             return new QueenPosition(queen.Key, queen.Value);
         }
 
-        private static string ExplainStep(EightQueensSolverStep step)
+        private static string ExplainStep(
+            EightQueensSolverStep step,
+            IReadOnlyList<(QueenPosition Queen, QueenRejectionReason Reason)> attackers)
         {
             if (step.Type is EightQueensSolverStepType.Solution or EightQueensSolverStepType.NoSolution)
             {
@@ -201,25 +206,51 @@ namespace EightQueens
             return step.Type switch
             {
                 EightQueensSolverStepType.Try => $"Trying {square}: check whether this square conflicts with a previously placed queen.",
-                EightQueensSolverStepType.Reject => ExplainRejection(step, square),
+                EightQueensSolverStepType.Reject => ExplainRejection(square, attackers),
                 EightQueensSolverStepType.Place => $"Accepted {square}: no previously placed queen attacks it, so place a queen here.",
                 EightQueensSolverStepType.Backtrack => $"Backtrack from {square}: no completion was found with this choice, so remove this queen and continue searching.",
                 _ => string.Empty
             };
         }
 
-        private static string ExplainRejection(EightQueensSolverStep step, string square)
+        private List<(QueenPosition Queen, QueenRejectionReason Reason)> FindAttackers(EightQueensSolverStep step)
         {
-            var reason = step.RejectionReason switch
+            var attackers = new List<(QueenPosition Queen, QueenRejectionReason Reason)>();
+            foreach (var placedQueen in _explanationQueens.Select(AsQueenPosition))
             {
-                QueenRejectionReason.Column => "it shares a file",
-                QueenRejectionReason.Diagonal => "it lies on the same diagonal",
-                _ => "it is attacked"
-            };
+                if (placedQueen.File == step.File)
+                {
+                    attackers.Add((placedQueen, QueenRejectionReason.Column));
+                }
+                else if (Math.Abs(placedQueen.Rank - step.Rank) == Math.Abs(placedQueen.File - step.File))
+                {
+                    attackers.Add((placedQueen, QueenRejectionReason.Diagonal));
+                }
+            }
 
-            return step.CausedBy is QueenPosition cause
-                ? $"Rejected {square}: {reason} as the queen on {cause.File}{cause.Rank}."
-                : $"Rejected {square}: {reason} as another queen.";
+            return attackers;
+        }
+
+        private static string ExplainRejection(
+            string square,
+            IReadOnlyList<(QueenPosition Queen, QueenRejectionReason Reason)> attackers)
+        {
+            if (attackers.Count == 0)
+            {
+                return $"Rejected {square}: attacked by a placed queen.";
+            }
+
+            var reasons = attackers
+                .GroupBy(attacker => attacker.Reason)
+                .OrderByDescending(group => group.Key)
+                .Select(group => $"same {group.Key switch
+                {
+                    QueenRejectionReason.Column => "file",
+                    QueenRejectionReason.Diagonal => "diagonal",
+                    _ => "line"
+                }} as {string.Join(", ", group.Select(attacker => $"{attacker.Queen.File}{attacker.Queen.Rank}"))}");
+
+            return $"Rejected {square}: {string.Join("; ", reasons)}.";
         }
 
         protected override void OnHandleCreated(EventArgs e)
