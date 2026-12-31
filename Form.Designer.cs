@@ -10,6 +10,14 @@
         private CheckBox showThreatenedCheckBox = null!;
         private Button resetButton = null!;
         private ChessBoardControl chessBoard = null!;
+        private Button explainSolutionButton = null!;
+        private Button nextStepButton = null!;
+        private Button playPauseButton = null!;
+        private TrackBar speedTrackBar = null!;
+        private Button exitExplanationButton = null!;
+        private Label stepProgressLabel = null!;
+        private Label explanationTextLabel = null!;
+        private TableLayoutPanel explanationPanel = null!;
 
         /// <summary>
         ///  Clean up any resources being used.
@@ -35,10 +43,19 @@
             components = new System.ComponentModel.Container();
             var layout = new TableLayoutPanel();
             var toolbar = new FlowLayoutPanel();
+            var explanationToolbar = new FlowLayoutPanel();
             queensLabel = new Label();
             showThreatenedCheckBox = new CheckBox();
             resetButton = new Button();
             chessBoard = new ChessBoardControl();
+            explainSolutionButton = new Button();
+            nextStepButton = new Button();
+            playPauseButton = new Button();
+            speedTrackBar = new TrackBar();
+            exitExplanationButton = new Button();
+            stepProgressLabel = new Label();
+            explanationTextLabel = new Label();
+            explanationPanel = new TableLayoutPanel();
             var darkBackground = Color.FromArgb(30, 30, 30);
             var lightText = Color.FromArgb(224, 224, 224);
 
@@ -50,12 +67,13 @@
             ForeColor = lightText;
 
             layout.ColumnCount = 1;
-            layout.RowCount = 2;
+            layout.RowCount = 3;
             layout.Dock = DockStyle.Fill;
             layout.Padding = new Padding(12);
             layout.BackColor = darkBackground;
             layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
 
             toolbar.AutoSize = true;
             toolbar.Dock = DockStyle.Fill;
@@ -90,13 +108,118 @@
             resetButton.UseVisualStyleBackColor = false;
             resetButton.Margin = Padding.Empty;
 
+            explainSolutionButton.AutoSize = false;
+            explainSolutionButton.Size = new Size(140, 36);
+            explainSolutionButton.Text = "Explain Solution";
+            explainSolutionButton.FlatStyle = FlatStyle.Flat;
+            explainSolutionButton.BackColor = Color.FromArgb(45, 45, 45);
+            explainSolutionButton.ForeColor = lightText;
+            explainSolutionButton.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
+            explainSolutionButton.UseVisualStyleBackColor = false;
+            explainSolutionButton.Margin = Padding.Empty;
+
             toolbar.Controls.Add(queensLabel);
             toolbar.Controls.Add(showThreatenedCheckBox);
             toolbar.Controls.Add(resetButton);
+            toolbar.Controls.Add(explainSolutionButton);
+            toolbar.AutoSize = false;
+            layout.RowStyles[0] = new RowStyle(SizeType.Absolute, toolbar.GetPreferredSize(Size.Empty).Height);
 
             chessBoard.Dock = DockStyle.Fill;
+            explanationPanel.AutoSize = false;
+            explanationPanel.Dock = DockStyle.Top;
+            explanationPanel.Height = Font.Height * 2 + 12 + 60;
+            explanationPanel.ColumnCount = 1;
+            explanationPanel.RowCount = 2;
+            explanationPanel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            explanationPanel.RowStyles.Add(new RowStyle(SizeType.Absolute, Font.Height * 2 + 12));
+            explanationPanel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            explanationPanel.Padding = Padding.Empty;
+            explanationPanel.BackColor = darkBackground;
+            explanationPanel.Visible = false;
+
+            explanationToolbar.AutoSize = true;
+            explanationToolbar.Dock = DockStyle.Top;
+            explanationToolbar.FlowDirection = FlowDirection.LeftToRight;
+            explanationToolbar.WrapContents = true;
+            explanationToolbar.Margin = Padding.Empty;
+            explanationToolbar.Padding = new Padding(0, 0, 0, 4);
+            explanationToolbar.BackColor = darkBackground;
+
+            nextStepButton.AutoSize = false;
+            nextStepButton.Size = new Size(100, 32);
+            nextStepButton.Text = "Next Step";
+            nextStepButton.FlatStyle = FlatStyle.Flat;
+            nextStepButton.BackColor = Color.FromArgb(45, 45, 45);
+            nextStepButton.ForeColor = lightText;
+            nextStepButton.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
+            nextStepButton.UseVisualStyleBackColor = false;
+            nextStepButton.Margin = new Padding(0, 0, 8, 0);
+
+            playPauseButton.AutoSize = false;
+            playPauseButton.Size = new Size(100, 32);
+            playPauseButton.Text = "Play";
+            playPauseButton.FlatStyle = FlatStyle.Flat;
+            playPauseButton.BackColor = Color.FromArgb(45, 45, 45);
+            playPauseButton.ForeColor = lightText;
+            playPauseButton.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
+            playPauseButton.UseVisualStyleBackColor = false;
+            playPauseButton.Margin = new Padding(0, 0, 8, 0);
+
+            stepProgressLabel.AutoSize = false;
+            stepProgressLabel.Size = new Size(140, 32);
+            stepProgressLabel.Text = "Step 0 of 0";
+            stepProgressLabel.ForeColor = lightText;
+            stepProgressLabel.TextAlign = ContentAlignment.MiddleLeft;
+            stepProgressLabel.Margin = new Padding(0, 0, 12, 0);
+
+            var speedLabel = new Label
+            {
+                AutoSize = true,
+                Text = "Speed",
+                ForeColor = lightText,
+                Margin = new Padding(0, 8, 4, 0)
+            };
+            speedTrackBar.Minimum = 100;
+            speedTrackBar.Maximum = 2000;
+            speedTrackBar.Value = 700;
+            speedTrackBar.TickFrequency = 300;
+            speedTrackBar.SmallChange = 100;
+            speedTrackBar.LargeChange = 300;
+            speedTrackBar.Width = 150;
+            speedTrackBar.Height = 32;
+            speedTrackBar.BackColor = darkBackground;
+            speedTrackBar.Margin = new Padding(0, 0, 8, 0);
+
+            exitExplanationButton.AutoSize = false;
+            exitExplanationButton.Size = new Size(130, 32);
+            exitExplanationButton.Text = "Exit Explanation";
+            exitExplanationButton.FlatStyle = FlatStyle.Flat;
+            exitExplanationButton.BackColor = Color.FromArgb(45, 45, 45);
+            exitExplanationButton.ForeColor = lightText;
+            exitExplanationButton.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
+            exitExplanationButton.UseVisualStyleBackColor = false;
+            exitExplanationButton.Margin = Padding.Empty;
+
+            explanationToolbar.Controls.Add(nextStepButton);
+            explanationToolbar.Controls.Add(playPauseButton);
+            explanationToolbar.Controls.Add(stepProgressLabel);
+            explanationToolbar.Controls.Add(speedLabel);
+            explanationToolbar.Controls.Add(speedTrackBar);
+            explanationToolbar.Controls.Add(exitExplanationButton);
+
+            explanationTextLabel.ForeColor = lightText;
+            explanationTextLabel.BackColor = darkBackground;
+            explanationTextLabel.Dock = DockStyle.Fill;
+            explanationTextLabel.AutoSize = false;
+            explanationTextLabel.TextAlign = ContentAlignment.MiddleLeft;
+            explanationTextLabel.Margin = Padding.Empty;
+            explanationPanel.Controls.Add(explanationTextLabel, 0, 0);
+            explanationPanel.Controls.Add(explanationToolbar, 0, 1);
+
             layout.Controls.Add(toolbar, 0, 0);
             layout.Controls.Add(chessBoard, 0, 1);
+            layout.Controls.Add(explanationPanel, 0, 2);
             Controls.Add(layout);
         }
 

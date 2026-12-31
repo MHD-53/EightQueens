@@ -5,6 +5,9 @@ namespace EightQueens
         private const int BoardSize = EightQueensGame.BoardSize;
         private EightQueensGame? _game;
         private bool _showThreatenedSquares;
+        private readonly bool[,] _explanationQueens = new bool[BoardSize, BoardSize];
+        private bool _explanationMode;
+        private EightQueensSolverStep? _explanationStep;
         private int _hoveredRow = -1;
         private int _hoveredColumn = -1;
 
@@ -21,8 +24,34 @@ namespace EightQueens
         public void SetGameState(EightQueensGame game, bool showThreatenedSquares)
         {
             ArgumentNullException.ThrowIfNull(game);
+            _explanationMode = false;
+            _explanationStep = null;
             _game = game;
             _showThreatenedSquares = showThreatenedSquares;
+            Invalidate();
+        }
+
+        public void SetExplanationState(IEnumerable<QueenPosition> queens, EightQueensSolverStep? step)
+        {
+            ArgumentNullException.ThrowIfNull(queens);
+            _explanationMode = true;
+            _game = null;
+            _explanationStep = step;
+            Array.Clear(_explanationQueens, 0, _explanationQueens.Length);
+
+            foreach (var queen in queens)
+            {
+                _explanationQueens[EightQueensGame.BoardSize - queen.Rank, queen.File - 'a'] = true;
+            }
+
+            Invalidate();
+        }
+
+        public void ExitExplanationMode()
+        {
+            _explanationMode = false;
+            _explanationStep = null;
+            Array.Clear(_explanationQueens, 0, _explanationQueens.Length);
             Invalidate();
         }
 
@@ -64,7 +93,7 @@ namespace EightQueens
         {
             base.OnMouseClick(e);
 
-            if (e.Button == MouseButtons.Left && TryGetSquare(e.Location, out var row, out var column))
+            if (!_explanationMode && e.Button == MouseButtons.Left && TryGetSquare(e.Location, out var row, out var column))
             {
                 SquareClicked?.Invoke(row, column);
             }
@@ -85,6 +114,7 @@ namespace EightQueens
             var lightSquare = Color.FromArgb(240, 217, 181);
             var darkSquare = Color.FromArgb(181, 136, 99);
             var game = _game;
+            var explanationStep = _explanationStep;
             using var queenFont = new Font("Segoe UI Symbol", Math.Max(1, squareSize * 0.65F), FontStyle.Regular, GraphicsUnit.Pixel);
             using var coordinateFont = new Font("Segoe UI", layout.FontSize, FontStyle.Regular, GraphicsUnit.Pixel);
             var hoverBorderWidth = Math.Min(3F * DeviceDpi / 96F, squareSize);
@@ -108,9 +138,32 @@ namespace EightQueens
                         e.Graphics.FillRectangle(threatBrush, square);
                     }
 
-                    if (game?.IsQueenAt(row, column) == true)
+                    var explanationSquare = EightQueensGame.BoardSize - row == explanationStep?.Rank
+                        && (char)('a' + column) == explanationStep?.File;
+                    if (_explanationMode && explanationSquare)
                     {
-                        var queenColor = game.IsConflictingQueen(row, column)
+                        var highlight = explanationStep!.Type switch
+                        {
+                            EightQueensSolverStepType.Try => Color.FromArgb(80, 255, 220, 40),
+                            EightQueensSolverStepType.Reject => Color.FromArgb(115, 255, 45, 45),
+                            EightQueensSolverStepType.Place => Color.FromArgb(85, 45, 200, 90),
+                            EightQueensSolverStepType.Backtrack => Color.FromArgb(100, 255, 150, 35),
+                            _ => Color.Transparent
+                        };
+
+                        if (highlight.A > 0)
+                        {
+                            using var explanationBrush = new SolidBrush(highlight);
+                            e.Graphics.FillRectangle(explanationBrush, square);
+                        }
+                    }
+
+                    var hasQueen = _explanationMode
+                        ? _explanationQueens[row, column]
+                        : game?.IsQueenAt(row, column) == true;
+                    if (hasQueen)
+                    {
+                        var queenColor = !_explanationMode && game?.IsConflictingQueen(row, column) == true
                             ? Color.FromArgb(255, 35, 35)
                             : Color.FromArgb(20, 20, 20);
                         TextRenderer.DrawText(
@@ -120,6 +173,20 @@ namespace EightQueens
                             square,
                             queenColor,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    }
+
+                    if (_explanationMode && explanationStep?.CausedBy is QueenPosition causedBy
+                        && EightQueensGame.BoardSize - causedBy.Rank == row
+                        && causedBy.File - 'a' == column)
+                    {
+                        using var causePen = new Pen(Color.FromArgb(185, 65, 210), Math.Max(2F, hoverBorderWidth));
+                        var inset = causePen.Width / 2F;
+                        e.Graphics.DrawRectangle(
+                            causePen,
+                            square.X + inset,
+                            square.Y + inset,
+                            square.Width - causePen.Width,
+                            square.Height - causePen.Width);
                     }
 
                     if (row == _hoveredRow && column == _hoveredColumn)
