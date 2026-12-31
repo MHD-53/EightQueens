@@ -9,13 +9,16 @@ namespace EightQueens
         private const int DwmwaUseImmersiveDarkModeBefore20H1 = 19;
         private readonly EightQueensGame _game = new();
         private readonly Dictionary<int, char> _explanationQueens = new();
+        private readonly HashSet<QueenPosition> _fixedExplanationQueens = new();
         private List<EightQueensSolverStep> _explanationSteps = new();
         private IEnumerator<EightQueensSolverStep>? _solverSteps;
         private System.Windows.Forms.Timer _explanationTimer = null!;
         private int _currentExplanationStep = -1;
         private int _completedExplanationSteps;
         private int _solutionCount;
+        private int _totalSolutionCount = TotalSolutionCount;
         private bool _isExplanationMode;
+        private bool _restorePlayerQueensOnExit;
 
         public Form()
         {
@@ -29,6 +32,7 @@ namespace EightQueens
             resetButton.Click += (_, _) => ResetGame();
             showThreatenedCheckBox.CheckedChanged += (_, _) => UpdateBoard();
             explainSolutionButton.Click += (_, _) => EnterExplanationMode();
+            solveFromMyQueensButton.Click += (_, _) => EnterExplanationFromMyQueens();
             nextStepButton.Click += (_, _) => AdvanceExplanation();
             nextSolutionButton.Click += (_, _) => ContinueToNextSolution();
             playPauseButton.Click += (_, _) => ToggleExplanationPlayback();
@@ -71,11 +75,64 @@ namespace EightQueens
 
         private void EnterExplanationMode()
         {
+            StartExplanationMode(Array.Empty<QueenPosition>(), TotalSolutionCount, false);
+        }
+
+        private void EnterExplanationFromMyQueens()
+        {
+            var prePlacedQueens = GetPlayerQueens();
+            var conflict = FindConflictingQueens(prePlacedQueens);
+            if (conflict is { } pair)
+            {
+                MessageBox.Show(
+                    this,
+                    $"The queens {pair.First.File}{pair.First.Rank} and {pair.Second.File}{pair.Second.Rank} attack each other.",
+                    "Eight Queens",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Warning);
+                return;
+            }
+
+            var solutionCount = new EightQueensSolver()
+                .Solve(prePlacedQueens)
+                .Count(step => step.Type == EightQueensSolverStepType.Solution);
+            if (solutionCount == 0)
+            {
+                MessageBox.Show(
+                    this,
+                    "No solution with these queens",
+                    "Eight Queens",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            StartExplanationMode(prePlacedQueens, solutionCount, true);
+        }
+
+        private void StartExplanationMode(
+            IReadOnlyCollection<QueenPosition> fixedQueens,
+            int totalSolutionCount,
+            bool restorePlayerQueensOnExit)
+        {
             _explanationTimer.Stop();
-            _game.Reset();
+            if (!restorePlayerQueensOnExit)
+            {
+                _game.Reset();
+            }
+
             ResetExplanationSearch();
             _explanationQueens.Clear();
-            _solverSteps = new EightQueensSolver().Solve().GetEnumerator();
+            _fixedExplanationQueens.Clear();
+            _fixedExplanationQueens.UnionWith(fixedQueens);
+            foreach (var queen in fixedQueens)
+            {
+                _explanationQueens[queen.Rank] = queen.File;
+            }
+
+            _totalSolutionCount = totalSolutionCount;
+            _restorePlayerQueensOnExit = restorePlayerQueensOnExit;
+            _solverSteps = new EightQueensSolver().Solve(fixedQueens).GetEnumerator();
             var hasSteps = LoadStepsThroughNextSolution();
             _currentExplanationStep = -1;
             _isExplanationMode = true;
@@ -84,14 +141,15 @@ namespace EightQueens
             resetButton.Visible = false;
             showThreatenedCheckBox.Visible = false;
             explainSolutionButton.Visible = false;
+            solveFromMyQueensButton.Visible = false;
             nextStepButton.Enabled = hasSteps;
             nextSolutionButton.Enabled = false;
             playPauseButton.Enabled = hasSteps;
             playPauseButton.Text = "Play";
             stepProgressLabel.Text = $"Step 0 of {_explanationSteps.Count}";
             explanationTextLabel.Text = "Ready to explain the search. Select Next Step or Play.";
-            queensLabel.Text = $"Queens: 0 / {EightQueensGame.BoardSize}";
-            chessBoard.SetExplanationState(_explanationQueens.Select(AsQueenPosition), null);
+            queensLabel.Text = $"Queens: {_explanationQueens.Count} / {EightQueensGame.BoardSize}";
+            chessBoard.SetExplanationState(_explanationQueens.Select(AsQueenPosition), null, null, _fixedExplanationQueens);
         }
 
         private void AdvanceExplanation()
@@ -124,15 +182,19 @@ namespace EightQueens
             var attackers = step.Type == EightQueensSolverStepType.Reject
                 ? FindAttackers(step)
                 : new List<(QueenPosition Queen, QueenRejectionReason Reason)>();
-            explanationTextLabel.Text = ExplainStep(step, attackers, _solutionCount);
-            chessBoard.SetExplanationState(_explanationQueens.Select(AsQueenPosition), step, attackers.Select(attacker => attacker.Queen));
+            explanationTextLabel.Text = ExplainStep(step, attackers, _solutionCount, _totalSolutionCount);
+            chessBoard.SetExplanationState(
+                _explanationQueens.Select(AsQueenPosition),
+                step,
+                attackers.Select(attacker => attacker.Queen),
+                _fixedExplanationQueens);
 
             if (step.Type == EightQueensSolverStepType.Solution)
             {
                 StopExplanationPlayback();
                 nextStepButton.Enabled = false;
                 playPauseButton.Enabled = false;
-                nextSolutionButton.Enabled = _solutionCount < TotalSolutionCount;
+                nextSolutionButton.Enabled = _solutionCount < _totalSolutionCount;
             }
             else if (step.Type == EightQueensSolverStepType.NoSolution)
             {
@@ -145,7 +207,7 @@ namespace EightQueens
 
         private void ContinueToNextSolution()
         {
-            if (!_isExplanationMode || _solutionCount >= TotalSolutionCount
+            if (!_isExplanationMode || _solutionCount >= _totalSolutionCount
                 || _currentExplanationStep < 0
                 || _explanationSteps[_currentExplanationStep].Type != EightQueensSolverStepType.Solution)
             {
@@ -192,23 +254,31 @@ namespace EightQueens
 
         private void ExitExplanationMode()
         {
+            var restorePlayerQueens = _restorePlayerQueensOnExit;
             _explanationTimer.Stop();
             _isExplanationMode = false;
             ResetExplanationSearch();
             _explanationQueens.Clear();
+            _fixedExplanationQueens.Clear();
             _currentExplanationStep = -1;
 
             explanationPanel.Visible = false;
             resetButton.Visible = true;
             showThreatenedCheckBox.Visible = true;
             explainSolutionButton.Visible = true;
+            solveFromMyQueensButton.Visible = true;
             nextStepButton.Enabled = true;
             nextSolutionButton.Enabled = false;
             playPauseButton.Enabled = true;
             playPauseButton.Text = "Play";
             explanationTextLabel.Text = string.Empty;
 
-            _game.Reset();
+            if (!restorePlayerQueens)
+            {
+                _game.Reset();
+            }
+
+            _restorePlayerQueensOnExit = false;
             UpdateBoard();
         }
 
@@ -224,6 +294,46 @@ namespace EightQueens
             _explanationSteps.Clear();
             _completedExplanationSteps = 0;
             _solutionCount = 0;
+        }
+
+        private QueenPosition[] GetPlayerQueens()
+        {
+            var queens = new List<QueenPosition>(_game.QueenCount);
+            for (var row = 0; row < EightQueensGame.BoardSize; row++)
+            {
+                for (var column = 0; column < EightQueensGame.BoardSize; column++)
+                {
+                    if (_game.IsQueenAt(row, column))
+                    {
+                        queens.Add(new QueenPosition(
+                            EightQueensGame.BoardSize - row,
+                            (char)('a' + column)));
+                    }
+                }
+            }
+
+            return queens.ToArray();
+        }
+
+        private static (QueenPosition First, QueenPosition Second)? FindConflictingQueens(
+            IReadOnlyList<QueenPosition> queens)
+        {
+            for (var firstIndex = 0; firstIndex < queens.Count; firstIndex++)
+            {
+                var first = queens[firstIndex];
+                for (var secondIndex = firstIndex + 1; secondIndex < queens.Count; secondIndex++)
+                {
+                    var second = queens[secondIndex];
+                    if (first.Rank == second.Rank
+                        || first.File == second.File
+                        || Math.Abs(first.Rank - second.Rank) == Math.Abs(first.File - second.File))
+                    {
+                        return (first, second);
+                    }
+                }
+            }
+
+            return null;
         }
 
         private bool LoadStepsThroughNextSolution()
@@ -257,12 +367,13 @@ namespace EightQueens
         private static string ExplainStep(
             EightQueensSolverStep step,
             IReadOnlyList<(QueenPosition Queen, QueenRejectionReason Reason)> attackers,
-            int solutionCount)
+            int solutionCount,
+            int totalSolutionCount)
         {
             if (step.Type is EightQueensSolverStepType.Solution or EightQueensSolverStepType.NoSolution)
             {
                 return step.Type == EightQueensSolverStepType.Solution
-                    ? $"Solution {solutionCount} of {TotalSolutionCount} found."
+                    ? $"Solution {solutionCount} of {totalSolutionCount} found."
                     : "No solution exists for these fixed queens.";
             }
 

@@ -11,6 +11,7 @@
         private Button resetButton = null!;
         private ChessBoardControl chessBoard = null!;
         private Button explainSolutionButton = null!;
+        private Button solveFromMyQueensButton = null!;
         private Button nextStepButton = null!;
         private Button nextSolutionButton = null!;
         private Button playPauseButton = null!;
@@ -50,6 +51,7 @@
             resetButton = new Button();
             chessBoard = new ChessBoardControl();
             explainSolutionButton = new Button();
+            solveFromMyQueensButton = new Button();
             nextStepButton = new Button();
             nextSolutionButton = new Button();
             playPauseButton = new Button();
@@ -119,10 +121,22 @@
             explainSolutionButton.UseVisualStyleBackColor = false;
             explainSolutionButton.Margin = Padding.Empty;
 
+            solveFromMyQueensButton.AutoSize = false;
+            solveFromMyQueensButton.Size = new Size(180, 36);
+            solveFromMyQueensButton.Text = "Solve From My Queens";
+            solveFromMyQueensButton.FlatStyle = FlatStyle.Flat;
+            solveFromMyQueensButton.BackColor = Color.FromArgb(45, 45, 45);
+            solveFromMyQueensButton.ForeColor = lightText;
+            solveFromMyQueensButton.FlatAppearance.BorderColor = Color.FromArgb(85, 85, 85);
+            solveFromMyQueensButton.UseVisualStyleBackColor = false;
+            solveFromMyQueensButton.Margin = Padding.Empty;
+
             toolbar.Controls.Add(queensLabel);
             toolbar.Controls.Add(showThreatenedCheckBox);
             toolbar.Controls.Add(resetButton);
             toolbar.Controls.Add(explainSolutionButton);
+            toolbar.Controls.Add(solveFromMyQueensButton);
+            var toolbarWidth = toolbar.GetPreferredSize(Size.Empty).Width;
             toolbar.AutoSize = false;
             layout.RowStyles[0] = new RowStyle(SizeType.Absolute, toolbar.GetPreferredSize(Size.Empty).Height);
 
@@ -232,7 +246,7 @@
             explanationPanel.Margin = Padding.Empty;
 
             // Keep the window wide enough for the controls to fit on one row.
-            var neededWidth = SizeFromClientSize(new Size(controlsSize.Width + layout.Padding.Horizontal, 0)).Width;
+            var neededWidth = SizeFromClientSize(new Size(Math.Max(controlsSize.Width, toolbarWidth) + layout.Padding.Horizontal, 0)).Width;
             MinimumSize = new Size(Math.Max(700, neededWidth), 700);
 
             explanationPanel.Controls.Add(explanationTextLabel, 0, 0);

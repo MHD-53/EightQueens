@@ -82,6 +82,41 @@ public sealed class EightQueensSolverTests
         Assert.True(solutionCount > 0);
     }
 
+    [Fact]
+    public void PrePlacedQueensInTopAndBottomRanksRemainFixed()
+    {
+        var topQueen = new QueenPosition(8, 'a');
+        var bottomQueen = new QueenPosition(1, 'd');
+        var steps = new EightQueensSolver().Solve([topQueen, bottomQueen]).ToArray();
+        var solutions = steps.Where(step => step.Type == EightQueensSolverStepType.Solution).ToArray();
+
+        Assert.NotEmpty(solutions);
+        Assert.DoesNotContain(steps, step => step.Type == EightQueensSolverStepType.Backtrack
+            && step.Rank is 8 or 1);
+        Assert.Contains(steps, step => step.Type == EightQueensSolverStepType.Reject
+            && step.CausedBy == topQueen);
+        Assert.Contains(steps, step => step.Type == EightQueensSolverStepType.Reject
+            && step.CausedBy == bottomQueen);
+    }
+
+    [Fact]
+    public void NonAttackingPrePlacedQueensCanHaveNoSolution()
+    {
+        var prePlacedQueens = new[]
+        {
+            new QueenPosition(8, 'a'),
+            new QueenPosition(7, 'c'),
+            new QueenPosition(6, 'e'),
+            new QueenPosition(5, 'g'),
+            new QueenPosition(4, 'b')
+        };
+
+        var steps = new EightQueensSolver().Solve(prePlacedQueens).ToArray();
+
+        Assert.Contains(steps, step => step.Type == EightQueensSolverStepType.NoSolution);
+        Assert.DoesNotContain(steps, step => step.Type == EightQueensSolverStepType.Solution);
+    }
+
     [Theory]
     [InlineData(4, 'a', QueenRejectionReason.Column)]
     [InlineData(1, 'h', QueenRejectionReason.Diagonal)]

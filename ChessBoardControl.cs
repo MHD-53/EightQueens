@@ -7,6 +7,7 @@ namespace EightQueens
         private bool _showThreatenedSquares;
         private readonly bool[,] _explanationQueens = new bool[BoardSize, BoardSize];
         private readonly bool[,] _explanationAttackers = new bool[BoardSize, BoardSize];
+        private readonly bool[,] _explanationFixedQueens = new bool[BoardSize, BoardSize];
         private bool _explanationMode;
         private EightQueensSolverStep? _explanationStep;
         private int _hoveredRow = -1;
@@ -28,6 +29,7 @@ namespace EightQueens
             _explanationMode = false;
             _explanationStep = null;
             Array.Clear(_explanationAttackers, 0, _explanationAttackers.Length);
+            Array.Clear(_explanationFixedQueens, 0, _explanationFixedQueens.Length);
             _game = game;
             _showThreatenedSquares = showThreatenedSquares;
             Invalidate();
@@ -36,7 +38,8 @@ namespace EightQueens
         public void SetExplanationState(
             IEnumerable<QueenPosition> queens,
             EightQueensSolverStep? step,
-            IEnumerable<QueenPosition>? attackers = null)
+            IEnumerable<QueenPosition>? attackers = null,
+            IEnumerable<QueenPosition>? fixedQueens = null)
         {
             ArgumentNullException.ThrowIfNull(queens);
             _explanationMode = true;
@@ -44,6 +47,7 @@ namespace EightQueens
             _explanationStep = step;
             Array.Clear(_explanationQueens, 0, _explanationQueens.Length);
             Array.Clear(_explanationAttackers, 0, _explanationAttackers.Length);
+            Array.Clear(_explanationFixedQueens, 0, _explanationFixedQueens.Length);
 
             foreach (var queen in queens)
             {
@@ -58,6 +62,14 @@ namespace EightQueens
                 }
             }
 
+            if (fixedQueens is not null)
+            {
+                foreach (var queen in fixedQueens)
+                {
+                    _explanationFixedQueens[EightQueensGame.BoardSize - queen.Rank, queen.File - 'a'] = true;
+                }
+            }
+
             Invalidate();
         }
 
@@ -67,6 +79,7 @@ namespace EightQueens
             _explanationStep = null;
             Array.Clear(_explanationQueens, 0, _explanationQueens.Length);
             Array.Clear(_explanationAttackers, 0, _explanationAttackers.Length);
+            Array.Clear(_explanationFixedQueens, 0, _explanationFixedQueens.Length);
             Invalidate();
         }
 
@@ -178,9 +191,12 @@ namespace EightQueens
                         : game?.IsQueenAt(row, column) == true;
                     if (hasQueen)
                     {
-                        var queenColor = !_explanationMode && game?.IsConflictingQueen(row, column) == true
-                            ? Color.FromArgb(255, 35, 35)
-                            : Color.FromArgb(20, 20, 20);
+                        var isFixedQueen = _explanationMode && _explanationFixedQueens[row, column];
+                        var queenColor = isFixedQueen
+                            ? Color.FromArgb(0, 90, 175)
+                            : !_explanationMode && game?.IsConflictingQueen(row, column) == true
+                                ? Color.FromArgb(255, 35, 35)
+                                : Color.FromArgb(20, 20, 20);
                         TextRenderer.DrawText(
                             e.Graphics,
                             "♛",
@@ -188,6 +204,18 @@ namespace EightQueens
                             square,
                             queenColor,
                             TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                    }
+
+                    if (_explanationMode && _explanationFixedQueens[row, column])
+                    {
+                        using var fixedQueenPen = new Pen(Color.FromArgb(0, 90, 175), Math.Max(2F, hoverBorderWidth));
+                        var inset = fixedQueenPen.Width / 2F;
+                        e.Graphics.DrawRectangle(
+                            fixedQueenPen,
+                            square.X + inset,
+                            square.Y + inset,
+                            square.Width - fixedQueenPen.Width,
+                            square.Height - fixedQueenPen.Width);
                     }
 
                     if (_explanationMode && _explanationAttackers[row, column])
